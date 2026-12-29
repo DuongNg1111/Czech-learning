@@ -6,7 +6,6 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
-from lekce_data import LEKCE_META, LISTENING_BANK, build_lekce_sets
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, Request
@@ -22,6 +21,7 @@ from curriculum_data import (
     build_reading_exercises,
     build_writing_exercises,
 )
+from lekce_data import LEKCE_META, LISTENING_BANK, build_lekce_sets
 from writing_dictation_data import WRITING_DICTATION_ITEMS
 
 try:
@@ -35,9 +35,19 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
+IS_HTTPS = os.getenv("RENDER") == "true" or os.getenv("COOKIE_HTTPS", "").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 app = FastAPI(title="Čeština Expres")
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    same_site="lax",
+    https_only=IS_HTTPS,
+)
 
 static_dir = BASE_DIR / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
@@ -69,6 +79,13 @@ def current_user(request: Request) -> dict[str, Any] | None:
         return None
 
 
+def safe_next(url: str | None) -> str:
+    """Only allow paths on this site."""
+    if url and url.startswith("/") and not url.startswith("//") and "\\" not in url:
+        return url
+    return "/"
+
+
 def auth_context(request: Request, user: dict[str, Any] | None) -> dict[str, Any]:
     return {
         "request": request,
@@ -80,17 +97,17 @@ def auth_context(request: Request, user: dict[str, Any] | None) -> dict[str, Any
     }
 
 
-def safe_next(url: str | None) -> str:
-    """Only allow paths on this site."""
-    if url and url.startswith("/") and not url.startswith("//") and "\\" not in url:
-        return url
-    return "/"
-
-
 def login_redirect(path: str) -> RedirectResponse:
     return RedirectResponse(
         f"/?auth=1&err=need_login&next={quote(path, safe='')}", status_code=303
     )
+
+
+def request_path_with_query(request: Request) -> str:
+    full_path = request.url.path
+    if request.url.query:
+        full_path = f"{full_path}?{request.url.query}"
+    return full_path
 
 
 def touch_streak(conn, user_id: Any) -> None:
@@ -235,6 +252,38 @@ def ensure_writing_table(conn) -> None:
     )
 
 
+def ensure_practice_table(conn) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_practice_attempts (
+            id bigserial PRIMARY KEY,
+            user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+            area text NOT NULL,
+            title text NOT NULL,
+            correct int4 NOT NULL,
+            total int4 NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now()
+        )
+        """
+    )
+
+
+def save_practice(user_id, area: str, title: str, correct: int, total: int) -> None:
+    try:
+        with get_conn() as conn:
+            ensure_practice_table(conn)
+            touch_streak(conn, user_id)
+            conn.execute(
+                """
+                INSERT INTO user_practice_attempts (user_id, area, title, correct, total)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (user_id, area, title[:120], correct, total),
+            )
+    except Exception as exc:
+        print(f"[db] save practice failed: {exc}")
+
+
 # ---------- Home & account ----------
 
 @app.get("/", response_class=HTMLResponse)
@@ -268,6 +317,7 @@ def auth(
 ):
     username = username.strip()
     target = safe_next(next_url)
+    next_q = quote(target, safe="")
 
     with get_conn() as conn:
         row = conn.execute(
@@ -277,9 +327,9 @@ def auth(
 
         if mode == "register":
             if row:
-                return RedirectResponse("/?auth=1&err=exists", status_code=303)
+                return RedirectResponse(f"/?auth=1&err=exists&next={next_q}", status_code=303)
             if not username or len(password) < 6:
-                return RedirectResponse("/?auth=1&err=short", status_code=303)
+                return RedirectResponse(f"/?auth=1&err=short&next={next_q}", status_code=303)
             user_id = str(uuid.uuid4())
             conn.execute(
                 """
@@ -294,7 +344,7 @@ def auth(
             except (ValueError, TypeError):
                 ok = False
             if not ok:
-                return RedirectResponse("/?auth=1&err=login", status_code=303)
+                return RedirectResponse(f"/?auth=1&err=login&next={next_q}", status_code=303)
             user_id = str(row["id"])
 
     request.session.clear()
@@ -366,7 +416,7 @@ def exercise(
 ):
     user = current_user(request)
     if not user:
-        return login_redirect("/exercise")
+        return login_redirect(request_path_with_query(request))
 
     track_key = track if track in ("mixed", "writing", "reading") else "mixed"
     lvl = level if level in ("easy", "medium", "advanced") else "all"
@@ -417,7 +467,7 @@ def exercise(
 def tests_list(request: Request, cefr: str = "all"):
     user = current_user(request)
     if not user:
-        return login_redirect("/tests")
+        return login_redirect(request_path_with_query(request))
 
     words = load_words_from_db()
     tests = build_10_tests(words)
@@ -447,7 +497,7 @@ def tests_list(request: Request, cefr: str = "all"):
 def test_detail(request: Request, test_id: int):
     user = current_user(request)
     if not user:
-        return login_redirect(f"/tests/{test_id}")
+        return login_redirect(request_path_with_query(request))
 
     words = load_words_from_db()
     tests = build_10_tests(words)
@@ -538,6 +588,9 @@ async def exam_submit(request: Request):
 @app.get("/lekce", response_class=HTMLResponse)
 def lekce_page(request: Request, l: int = 1, s: int = 1, p: int = 1):
     user = current_user(request)
+    if not user:
+        return login_redirect(request_path_with_query(request))
+
     lekce_id = l if 1 <= l <= len(LEKCE_META) else 1
     current_lekce = next((x for x in LEKCE_META if x["id"] == lekce_id), LEKCE_META[0])
     sets = build_lekce_sets(lekce_id)
@@ -557,20 +610,18 @@ def lekce_page(request: Request, l: int = 1, s: int = 1, p: int = 1):
     else:
         current_set = next((x for x in sets if x["id"] == s), sets[0])
 
-    return templates.TemplateResponse(
-        request=request,
-        name="lekce.html",
-        context={
-            "user": user,
-            "active_nav": "lekce",
-            "lekce_list": LEKCE_META,
-            "current_lekce": current_lekce,
-            "sets": sets,
-            "current_set": current_set,
-            "listening_list": listening_list,
-            "current_listening": current_listening if s == 9 else None,
-        },
-    )
+    ctx = auth_context(request, user)
+    ctx.update({
+        "active_nav": "lekce",
+        "lekce_list": LEKCE_META,
+        "current_lekce": current_lekce,
+        "sets": sets,
+        "current_set": current_set,
+        "listening_list": listening_list,
+        "current_listening": current_listening if s == 9 else None,
+    })
+    return templates.TemplateResponse(request, "lekce.html", ctx)
+
 
 # ---------- Writing ----------
 
@@ -578,7 +629,7 @@ def lekce_page(request: Request, l: int = 1, s: int = 1, p: int = 1):
 def writing_page(request: Request, item_id: str | None = None, cefr: str = "all"):
     user = current_user(request)
     if not user:
-        return login_redirect("/writing")
+        return login_redirect(request_path_with_query(request))
 
     cefr_key = cefr if cefr in ("A1", "A2") else "all"
     items = (
@@ -709,38 +760,7 @@ def writing_submit(
     return templates.TemplateResponse(request, "writing.html", ctx)
 
 
-# ---------- Report ----------
-
 # ---------- Practice scores & dashboard ----------
-
-def save_practice(user_id, area: str, title: str, correct: int, total: int) -> None:
-    try:
-        with get_conn() as conn:
-            ensure_practice_table(conn)
-            touch_streak(conn, user_id)
-            conn.execute(
-                "INSERT INTO user_practice_attempts (user_id, area, title, correct, total) VALUES (%s, %s, %s, %s, %s)",
-                (user_id, area, title[:120], correct, total),
-            )
-    except Exception as exc:
-        print(f"[db] save practice failed: {exc}")
-
-
-def ensure_practice_table(conn) -> None:
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS user_practice_attempts (
-            id bigserial PRIMARY KEY,
-            user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-            area text NOT NULL,
-            title text NOT NULL,
-            correct int4 NOT NULL,
-            total int4 NOT NULL,
-            created_at timestamptz NOT NULL DEFAULT now()
-        )
-        """
-    )
-
 
 @app.post("/progress")
 async def progress_save(request: Request):
@@ -763,25 +783,28 @@ async def progress_save(request: Request):
 def report_page(request: Request):
     user = current_user(request)
     if not user:
-        return login_redirect("/report")
+        return login_redirect(request_path_with_query(request))
 
     rows: list[dict[str, Any]] = []
     try:
         with get_conn() as conn:
             ensure_practice_table(conn)
             ensure_writing_table(conn)
-            rows = [dict(r) for r in conn.execute(
-                """
-                SELECT area, title, correct, total,
-                       ROUND(correct * 100.0 / total)::int AS percent, created_at
-                FROM user_practice_attempts WHERE user_id = %s
-                UNION ALL
-                SELECT 'Dictation', item_id, NULL, NULL, score_percent, created_at
-                FROM user_writing_dictation_attempts WHERE user_id = %s
-                ORDER BY created_at DESC
-                """,
-                (user["id"], user["id"]),
-            ).fetchall()]
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT area, title, correct, total,
+                           ROUND(correct * 100.0 / total)::int AS percent, created_at
+                    FROM user_practice_attempts WHERE user_id = %s
+                    UNION ALL
+                    SELECT 'Dictation', item_id, NULL, NULL, score_percent, created_at
+                    FROM user_writing_dictation_attempts WHERE user_id = %s
+                    ORDER BY created_at DESC
+                    """,
+                    (user["id"], user["id"]),
+                ).fetchall()
+            ]
     except Exception as exc:
         print(f"[db] load dashboard failed: {exc}")
 

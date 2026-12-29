@@ -3,24 +3,24 @@
 
 {% block content %}
 <div id="practiceMeta" data-area="Lekce" data-title="Lekce {{ current_lekce.id }} · {{ current_set.title }}"></div>
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto space-y-5">
 
   <!-- Header & Lekce selector -->
-  <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+  <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3.5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
           By Lekce · Čeština Expres
         </span>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ current_lekce.title }}</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{{ current_lekce.title }}</h1>
         <p class="text-xs text-slate-500 mt-0.5">Grammar focus: {{ current_lekce.grammar }}</p>
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+    <div class="flex flex-nowrap md:flex-wrap gap-2 pt-2.5 border-t border-slate-100 overflow-x-auto pb-1 md:pb-0">
       {% for lk in lekce_list %}
         <a href="/lekce?l={{ lk.id }}&s=1"
-           class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border {{ 'bg-indigo-600 text-white border-indigo-600' if lk.id == current_lekce.id else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+           class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition {{ 'bg-indigo-600 text-white border-indigo-600 shadow-sm' if lk.id == current_lekce.id else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
           Lekce {{ lk.id }}
         </a>
       {% endfor %}
@@ -32,20 +32,31 @@
     ('Listening', [(6,'Exercise 1'), (9,'Exercise 2')]),
     ('Writing', [(7,'Exercise 1')])
   ] %}
+
   <div class="grid md:grid-cols-4 gap-5 items-start">
-    <aside class="bg-white p-3 rounded-2xl border border-slate-200/80 space-y-3 max-h-60 md:max-h-[75vh] overflow-y-auto">
-      {% for heading, items in groups %}
-        <div class="space-y-1">
-          <h2 class="px-3 py-2 rounded-lg bg-indigo-50 border-l-4 border-l-blue-700 text-sm font-bold uppercase text-indigo-700">{{ heading }}</h2>
-          {% for id, name in items %}
-            <a href="/lekce?l={{ current_lekce.id }}&s={{ id }}"
-               class="block px-3 py-2.5 rounded-xl text-sm font-semibold border {{ 'bg-indigo-600 text-white border-transparent shadow-md' if current_set.id == id else 'bg-white text-slate-900 border-slate-300 hover:border-blue-600' }}">{{ name }}</a>
-          {% endfor %}
-        </div>
-      {% endfor %}
+    <!-- Mobile: vuốt ngang 1 hàng | Desktop: sidebar phân nhóm -->
+    <aside class="bg-white p-2.5 md:p-3 rounded-2xl border border-slate-200/80 shadow-sm md:max-h-[75vh] md:overflow-y-auto">
+      <div class="flex md:flex-col gap-2 md:gap-3 overflow-x-auto pb-1 md:pb-0">
+        {% for heading, items in groups %}
+          <div class="flex md:flex-col items-center md:items-stretch gap-1.5 md:gap-1 shrink-0">
+            <h2 class="shrink-0 whitespace-nowrap px-2.5 py-1.5 md:px-3 md:py-2 rounded-lg bg-indigo-50 md:border-l-4 md:border-l-blue-700 text-[11px] md:text-sm font-bold uppercase text-indigo-700">
+              {{ heading }}
+            </h2>
+            <div class="flex md:flex-col gap-1.5 md:gap-1">
+              {% for id, name in items %}
+                {% set href = '/lekce?l=' ~ current_lekce.id ~ '&s=9&p=1' if id == 9 else '/lekce?l=' ~ current_lekce.id ~ '&s=' ~ id %}
+                <a href="{{ href }}"
+                   class="shrink-0 whitespace-nowrap block px-3 py-1.5 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold border transition {{ 'bg-indigo-600 text-white border-transparent shadow-sm' if current_set.id == id else 'bg-slate-50 md:bg-white text-slate-900 border-slate-200 md:border-slate-300 hover:border-blue-600' }}">
+                  {{ name }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
     </aside>
 
-  <section class="md:col-span-3 space-y-4">
+    <section class="md:col-span-3 space-y-4">
       <div class="bg-indigo-50 p-4 rounded-2xl">
         {% for heading, items in groups %}{% for id, name in items %}{% if id == current_set.id %}<div class="font-bold text-slate-900">{{ heading }} · {{ name }}</div>{% endif %}{% endfor %}{% endfor %}
         <p class="text-sm text-slate-600">{{ 'Listen to the whole text, then answer.' if current_set.id == 9 else current_set.desc }}</p>
@@ -56,12 +67,12 @@
         {% set passage_en = current_listening.sentences | map(attribute='en') | join(' ') %}
         <div id="audioBox"
              data-passage="{{ passage_cs | e }}"
-             class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+             class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
           <!-- Selector: 5 listening passages -->
-          <div class="flex flex-wrap gap-1.5">
+          <div class="flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto pb-1 sm:pb-0">
             {% for item in listening_list %}
               <a href="/lekce?l={{ current_lekce.id }}&s=9&p={{ item.id }}"
-                 class="px-3 py-1.5 rounded-xl text-xs font-semibold border {{ 'bg-indigo-600 text-white border-indigo-600' if item.id == current_listening.id else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+                 class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold border transition {{ 'bg-indigo-600 text-white border-indigo-600' if item.id == current_listening.id else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
                 Listening {{ item.id }}
               </a>
             {% endfor %}
@@ -88,6 +99,14 @@
             </div>
           </div>
 
+          <!-- Speed control -->
+          <div class="flex items-center gap-3 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/70">
+            <label for="speedSlider" class="text-xs font-semibold text-slate-600 shrink-0">Speed:</label>
+            <input id="speedSlider" type="range" min="0.6" max="1.25" step="0.05" value="0.9"
+                   oninput="updateSpeedLabel()" class="w-40 accent-indigo-600">
+            <span id="speedValue" class="text-xs font-mono font-semibold text-indigo-700">0.90x</span>
+          </div>
+
           <!-- Hidden Script + EN -->
           <div id="fullScriptPanel" class="hidden space-y-2 bg-indigo-50/60 border border-indigo-100 rounded-xl p-4">
             <div class="text-sm font-medium text-slate-900">{{ passage_cs }}</div>
@@ -98,7 +117,7 @@
 
       {% if current_set.kind in ('mcq', 'listen', 'convo') %}
         {% for q in current_set.questions %}
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 q-card"
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 q-card"
                data-answer="{{ q.answer }}">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="font-semibold text-sm text-slate-900">{{ loop.index }}. {{ q.prompt }}</div>
@@ -127,7 +146,7 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
           <div id="scoreSummary" class="text-sm font-semibold text-slate-700">Answer all items, then check.</div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button type="button" onclick="checkMcq()"
                     class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700">
               Check Answers
@@ -137,7 +156,7 @@
                  class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50">
                 Next Listening →
               </a>
-            {% elif current_set.id <= sets|length %}
+            {% elif current_set.id != 9 and current_set.id < sets|length %}
               <a href="/lekce?l={{ current_lekce.id }}&s={{ current_set.id + 1 }}"
                  class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50">
                 Next →
@@ -149,7 +168,7 @@
       {% else %}
         <!-- Write / Rewrite -->
         {% for t in current_set.tasks %}
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 wr-card"
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 wr-card"
                data-answer="{{ t.answer }}">
             <div class="font-semibold text-sm text-slate-900">{{ t.no }}. {{ t.prompt }}</div>
             {% if t.hint %}
@@ -264,7 +283,7 @@
     });
     const summary = document.getElementById('scoreSummary');
     if (summary) {
-      savePractice(ok, cards.length);
+      if (typeof savePractice === 'function') savePractice(ok, cards.length);
       summary.textContent =
         `Score: ${ok} / ${cards.length} (${Math.round((ok / Math.max(cards.length, 1)) * 100)}%)`;
     }
@@ -316,7 +335,7 @@
     });
     const summary = document.getElementById('wrSummary');
     if (summary) {
-      savePractice(exact, cards.length);
+      if (typeof savePractice === 'function') savePractice(exact, cards.length);
       summary.textContent = `Exact: ${exact} / ${cards.length} · Accent-only: ${accent}`;
     }
   }
