@@ -211,13 +211,17 @@
         <nav class="flex items-center gap-1 flex-wrap">
           <a href="/" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'home' else '' }}">Home</a>
           <a href="/vocabulary" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'vocabulary' else '' }}">Vocabulary</a>
-          <a href="/lekce" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'lekce' else '' }}">Lekce</a>
 
           {% if user %}
+            <a href="/lekce" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'lekce' else '' }}">Lekce</a>
             <a href="/exercise" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'exercise' else '' }}">Review</a>
             <a href="/tests" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'tests' else '' }}">Tests</a>
             <a href="/report" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'report' else '' }}">Dashboard</a>
           {% else %}
+            <button type="button" onclick="openAuthModal('/lekce', 'Log in to unlock Lekce.')"
+              class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition">
+              Lekce <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Locked</span>
+            </button>
             <button type="button"
               onclick="openAuthModal('/exercise', 'Log in to unlock Exercise sets.')"
               class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition">
