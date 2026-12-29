@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Tests — Čeština Expres{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Standard Tests (A1 &amp; A2)</h1>
+      <p class="text-sm text-slate-500">5 A1 tests (70% pass) + 5 A2 tests (75% pass) across Listening, Reading, Vocabulary &amp; Dialogue.</p>
+    </div>
+    <div class="flex gap-2">
+      {% for key, label in [('all', 'All (10)'), ('A1', 'A1 (5)'), ('A2', 'A2 (5)')] %}
+        <a href="/tests?cefr={{ key }}"
+           class="px-4 py-2 rounded-xl text-sm font-semibold border {{ 'bg-indigo-600 text-white border-transparent' if cefr == key else 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4">
+    {% for t in tests %}
+      {% set prog = progress_map.get('test_' ~ t.id) %}
+      <a href="/tests/{{ t.id }}"
+         class="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-blue-500 hover:shadow-md transition flex items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">{{ t.cefr }} · Pass {{ t.pass_percent }}%</span>
+          <div class="font-bold text-lg text-slate-900">{{ t.title }}</div>
+          <div class="text-sm text-slate-500">{{ t.questions|length }} questions</div>
+        </div>
+        <div class="text-right shrink-0 space-y-1">
+          {% if prog %}
+            <div class="text-base font-bold text-slate-900">{{ prog.best_score }}/{{ prog.total_questions }}</div>
+            <span class="inline-block text-xs font-semibold px-2 py-0.5 rounded {{ 'bg-emerald-100 text-emerald-800' if prog.is_completed else 'bg-amber-100 text-amber-800' }}">
+              {{ 'Passed' if prog.is_completed else 'In progress' }}
+            </span>
+          {% else %}
+            <span class="inline-block text-sm font-semibold px-4 py-2 rounded-xl bg-indigo-600 text-white">Start</span>
+          {% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

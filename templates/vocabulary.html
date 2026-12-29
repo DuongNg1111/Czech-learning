@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Vocabulary — Čeština Expres{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Vocabulary ({{ words|length }} / {{ total_words }})</h1>
+      <p class="text-sm text-slate-500">Filter by topic, listen to Czech audio, and highlight words.</p>
+    </div>
+    {% if user %}
+      <span class="text-sm font-semibold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800">
+        ★ {{ highlighted_ids|length }} highlighted
+      </span>
+    {% else %}
+      <button type="button" onclick="openAuthModal('/vocabulary', 'Log in to save highlights.')"
+              class="text-sm font-semibold px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">
+        Log in to highlight
+      </button>
+    {% endif %}
+  </div>
+
+  <div class="flex flex-wrap gap-2">
+    <a href="/vocabulary?topic=all"
+       class="px-4 py-2 rounded-xl text-sm font-semibold border {{ 'bg-indigo-600 text-white border-transparent' if selected_topic == 'all' else 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+      All Topics
+    </a>
+    {% for t in topics %}
+      <a href="/vocabulary?topic={{ t|urlencode }}"
+         class="px-4 py-2 rounded-xl text-sm font-semibold border {{ 'bg-indigo-600 text-white border-transparent' if selected_topic == t else 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+        {{ t }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="flex gap-2" role="group" aria-label="Level">
+    {% for key, label in [('all', 'A1 + A2'), ('A1', 'A1'), ('A2', 'A2')] %}
+      <button type="button" data-filter="{{ key }}"
+              class="level-btn px-5 py-2 rounded-xl text-sm font-semibold border border-slate-200">{{ label }}</button>
+    {% endfor %}
+  </div>
+
+  {% for topic, group in words|groupby('topic') %}
+  <section class="topic-group space-y-2">
+    <h2 class="text-lg font-bold">{{ topic }}</h2>
+    <div class="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+    {% for w in group|sort(attribute='level') %}
+      {% set is_hl = w.id in highlighted_ids %}
+      <div data-level="{{ w.level }}" class="word-row p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 {{ 'border-l-amber-400' if is_hl else 'border-l-transparent' }}">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span lang="cs" class="font-bold text-xl text-slate-900">{{ w.word_cs }}</span>
+            <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">{{ w.level }}</span>
+            {% if w.gender %}
+              <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">{{ w.gender }}</span>
+            {% endif %}
+          </div>
+          <div class="text-base font-medium text-slate-700">{{ w.meaning_en }}</div>
+          {% if w.example_cs %}
+            <div class="text-sm text-slate-500"><span lang="cs">{{ w.example_cs }}</span> — {{ w.example_en }}</div>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          {% if w.audio_url %}
+            <audio controls src="{{ w.audio_url }}" class="h-9 w-56 max-w-full"></audio>
+          {% endif %}
+          {% if user %}
+            <form method="post" action="/highlight/{{ w.id }}" class="m-0">
+              <input type="hidden" name="next_url" value="/vocabulary?topic={{ selected_topic|urlencode }}">
+              <button type="submit" class="px-3 py-2 rounded-xl text-sm font-semibold border transition {{ 'bg-amber-100 border-amber-300 text-amber-900' if is_hl else 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                {{ '★ Highlighted' if is_hl else '☆ Highlight' }}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  <p id="noWords" class="hidden text-sm text-slate-500">No words at this level yet.</p>
+</div>
+
+<script>
+  (() => {
+    const buttons = document.querySelectorAll(".level-btn");
+    const show = (level) => {
+      document.querySelectorAll(".word-row").forEach((row) => {
+        row.classList.toggle("hidden", level !== "all" && row.dataset.level !== level);
+      });
+      let any = false;
+      document.querySelectorAll(".topic-group").forEach((group) => {
+        const visible = group.querySelector(".word-row:not(.hidden)");
+        group.classList.toggle("hidden", !visible);
+        if (visible) any = true;
+      });
+      document.getElementById("noWords").classList.toggle("hidden", any);
+      buttons.forEach((b) => {
+        const on = b.dataset.filter === level;
+        b.classList.toggle("bg-indigo-600", on);
+        b.classList.toggle("text-white", on);
+        b.setAttribute("aria-pressed", on);
+      });
+      try { localStorage.setItem("cestina-level", level); } catch (e) {}
+    };
+    buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.filter)));
+    let saved = "all";
+    try { saved = localStorage.getItem("cestina-level") || "all"; } catch (e) {}
+    show(["A1", "A2"].includes(saved) ? saved : "all");
+  })();
+</script>
+{% endblock %}

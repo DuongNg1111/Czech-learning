@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Čeština Expres{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div>
+    <h1 class="text-2xl font-bold">Dashboard</h1>
+    <p class="text-sm text-slate-600">{{ user.username }} · 🔥 {{ user.streak_count or 0 }} day streak</p>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    {% for label, value in [('Exercises done', overall.exercises), ('Total attempts', overall.attempts), ('Points (correct answers)', overall.points), ('Average score', overall.average ~ '%')] %}
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80">
+        <div class="text-sm text-slate-500">{{ label }}</div>
+        <div class="text-3xl font-bold text-indigo-600 mt-1">{{ value }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <section class="bg-white p-5 rounded-2xl border border-slate-200/80 space-y-4">
+    <h2 class="text-lg font-bold">Average score by area</h2>
+    {% for name, a in areas %}
+      <div>
+        <div class="flex flex-wrap justify-between gap-2 text-sm">
+          <strong>{{ name }}</strong>
+          <span class="text-slate-500">{{ a.exercises }} done · {{ a.attempts }} attempts{% if name != 'Dictation' %} · {{ a.points }}/{{ a.questions }} points{% endif %} · <strong>{{ a.average }}%</strong></span>
+        </div>
+        <progress class="w-full h-3" value="{{ a.average }}" max="100"></progress>
+      </div>
+    {% endfor %}
+  </section>
+
+  <section class="bg-white p-5 rounded-2xl border border-slate-200/80">
+    <h2 class="text-lg font-bold mb-2">Recent activity</h2>
+    {% for r in recent %}
+      <div class="flex items-center justify-between gap-3 py-2.5 border-t border-slate-100 text-sm">
+        <div>
+          <div class="font-medium">{{ r.area }} · {{ r.title }}</div>
+          <div class="text-xs text-slate-500">{{ r.created_at.strftime('%d/%m/%Y') }}</div>
+        </div>
+        <strong>{% if r.total %}{{ r.correct }}/{{ r.total }} · {% endif %}{{ r.percent }}%</strong>
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">No activity yet. Finish an exercise and press Check to see it here.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

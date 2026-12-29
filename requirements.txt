@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+jinja2
+python-multipart
+itsdangerous
+passlib
+python-dotenv
+psycopg[binary]
+edge-tts

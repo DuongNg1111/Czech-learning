@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Writing Dictation — Čeština Expres{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Writing Dictation</h1>
+      <p class="text-sm text-slate-600">Listen to a short Czech passage or dialogue and type what you hear.</p>
+    </div>
+    <div class="flex gap-2">
+      {% for lvl in ["all", "A1", "A2"] %}
+        <a href="/writing?cefr={{ lvl }}"
+           class="px-3 py-1.5 rounded-xl text-sm font-semibold border {{ 'bg-slate-900 text-white border-slate-900' if cefr == lvl else 'bg-white text-slate-700 border-slate-200' }}">
+          {{ 'All' if lvl == 'all' else lvl }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-5">
+    <aside class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-2 h-fit">
+      <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 px-2 pb-1">Passages & Dialogues</div>
+      {% for it in items %}
+        <a href="/writing?item_id={{ it.id }}&cefr={{ cefr }}"
+           class="block p-3 rounded-xl border {{ 'border-indigo-500 bg-indigo-50/50' if it.id == item.id else 'border-slate-100 hover:bg-slate-50' }}">
+          <div class="text-xs font-semibold text-indigo-700">{{ it.cefr }} · {{ it.kind }}</div>
+          <div class="font-semibold text-sm text-slate-900 mt-0.5">{{ it.title }}</div>
+          <div class="text-xs text-slate-500">{{ it.hint }}</div>
+        </a>
+      {% endfor %}
+    </aside>
+
+    <section class="md:col-span-2 space-y-5">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-4">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">{{ item.cefr }} · {{ item.kind }}</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">{{ item.title }}</h2>
+          </div>
+          <button type="button" onclick="toggleHint()" class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50">
+            Hint
+          </button>
+        </div>
+
+        <audio id="writingAudio" controls src="{{ item.audio_url }}" class="w-full"></audio>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Speed:</span>
+          <button type="button" onclick="setSpeed(0.75)" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">0.75x</button>
+          <button type="button" onclick="setSpeed(1.0)" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">1.0x</button>
+          <button type="button" onclick="setSpeed(1.15)" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">1.15x</button>
+        </div>
+
+        <p id="hintBox" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          Hint: {{ item.hint }} · Word count: {{ item.transcript.split()|length }}
+        </p>
+
+        <form method="post" action="/writing" class="space-y-3">
+          <input type="hidden" name="item_id" value="{{ item.id }}">
+          <textarea name="typed_text" rows="4" required
+                    placeholder="Type the Czech passage or dialogue you heard..."
+                    class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ result.typed_text if result else '' }}</textarea>
+          <button type="submit" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700">
+            Check Writing
+          </button>
+        </form>
+      </div>
+
+      {% if result %}
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Exact (accents): {{ result.accent_score }}%</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">No-accent: {{ result.plain_score }}%</span>
+          </div>
+          <div class="text-sm text-slate-700">
+            <span class="font-semibold">Transcript:</span> {{ result.transcript }}
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            {% for w in result.word_diffs %}
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium {{ 'bg-emerald-50 text-emerald-800 border border-emerald-200' if w.status == 'exact' else ('bg-amber-50 text-amber-800 border border-amber-200' if w.status == 'accent_only' else 'bg-rose-50 text-rose-800 border border-rose-200') }}">
+                {{ w.typed }}{% if w.status != 'exact' %} → <strong>{{ w.expected }}</strong>{% endif %}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if history %}
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Recent Attempts</div>
+          {% for h in history %}
+            <div class="text-xs text-slate-600 flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+              <span class="truncate pr-3">{{ h.typed_text }}</span>
+              <span class="font-semibold text-slate-900 shrink-0">{{ h.score_percent }}% (plain {{ h.accent_score_percent }}%)</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<script>
+  function toggleHint() {
+    document.getElementById("hintBox").classList.toggle("hidden");
+  }
+  function setSpeed(rate) {
+    const audio = document.getElementById("writingAudio");
+    if (audio) audio.playbackRate = rate;
+  }
+</script>
+{% endblock %}

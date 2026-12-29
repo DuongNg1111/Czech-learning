@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block title %}{{ current_set.title if current_set else 'Exercise' }} — Čeština Expres{% endblock %}
+
+{% block content %}
+<div id="practiceMeta" data-area="Review" data-title="{{ track|capitalize }} · {{ current_set.title if current_set else '' }}"></div>
+<div class="max-w-5xl mx-auto space-y-6">
+  <!-- Header: Track + Level -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+          Review · {{ 'Vocabulary' if track == 'mixed' else track|capitalize }}
+          {% if current_set %} · {{ current_set.level|capitalize }}{% endif %}
+          {% if track == 'mixed' and current_set %} · {{ current_set.kind_label }}{% endif %}
+          {% if track == 'writing' and current_set %} · {{ current_set.mode_label }}{% endif %}
+        </span>
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">
+          {{ current_set.title if current_set else 'No exercises in this filter' }}
+        </h1>
+        {% if track == 'mixed' and current_set %}
+          <p class="text-xs text-slate-500 mt-0.5">{{ current_set.questions|length }} questions · Set #{{ current_set.id }} / 50</p>
+        {% elif track == 'reading' and current_set %}
+          <p class="text-xs text-slate-500 mt-0.5">{{ current_set.questions|length }} questions · Exam reading format</p>
+        {% elif track == 'writing' and current_set %}
+          <p class="text-xs text-slate-500 mt-0.5">{{ current_set.cefr }} · {{ current_set.tasks|length }} sentences · {{ current_set.description }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Track switcher -->
+      <div class="flex flex-wrap gap-2">
+        {% for trk, lbl in [("mixed", "Vocabulary"), ("writing", "Writing"), ("reading", "Reading")] %}
+          <a href="/exercise?track={{ trk }}&level={{ level }}"
+             class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border {{ 'bg-indigo-600 text-white border-indigo-600' if track == trk else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+            {{ lbl }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Level filter -->
+    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+      {% for lvl in ["all", "easy", "medium", "advanced"] %}
+        <a href="/exercise?track={{ track }}&level={{ lvl }}"
+           class="px-3 py-1.5 rounded-xl text-xs font-semibold border {{ 'bg-slate-900 text-white border-slate-900' if level == lvl else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+          {{ 'All' if lvl == 'all' else lvl|capitalize }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% set list = exercises if track == 'mixed' else (writing_items if track == 'writing' else reading_items) %}
+  <div class="grid md:grid-cols-4 gap-5 items-start">
+    <aside class="bg-white p-3 rounded-2xl border border-slate-200/80 space-y-1 max-h-60 md:max-h-[75vh] overflow-y-auto">
+      {% for item in list %}
+        <a href="/exercise?track={{ track }}&set_id={{ item.id }}&level={{ level }}"
+           class="block px-3 py-2 rounded-xl text-sm font-medium {{ 'bg-indigo-600 text-white' if current_set and item.id == current_set.id else 'text-slate-700 hover:bg-slate-50' }}">
+          Exercise {{ loop.index }}
+        </a>
+      {% endfor %}
+    </aside>
+
+    <!-- Main Area -->
+    <section class="md:col-span-3 space-y-4">
+      {% if not current_set %}
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 text-sm text-slate-600">
+          No exercises found for <strong>{{ level }}</strong> in <strong>{{ track }}</strong>. Try <strong>All</strong>.
+        </div>
+
+      {% elif track == 'mixed' %}
+        {% for q in current_set.questions %}
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 q-card"
+               data-answer="{{ q.answer }}">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="font-semibold text-sm text-slate-900">
+                {{ loop.index }}. {{ q.prompt }}
+              </div>
+              {% if q.audio_url %}
+                <audio controls src="{{ q.audio_url }}" class="h-8 w-52 max-w-full shrink-0"></audio>
+              {% endif %}
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              {% for opt in q.options %}
+                <label class="flex items-center gap-2.5 border border-slate-200 rounded-xl p-3 text-sm cursor-pointer hover:bg-indigo-50/40 hover:border-indigo-200 transition">
+                  <input type="radio" name="{{ q.qid }}" value="{{ opt }}" class="accent-indigo-600">
+                  <span>{{ opt }}</span>
+                </label>
+              {% endfor %}
+            </div>
+
+            <p class="hidden q-feedback text-xs rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700"
+               data-explanation="{{ q.explanation }}"></p>
+          </div>
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
+          <div id="scoreSummary" class="text-sm font-semibold text-slate-700">
+            Select answers, then check your score.
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="checkMcqCards()"
+                    class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition">
+              Check Answers
+            </button>
+            {% if current_set.id < 50 %}
+              <a href="/exercise?track=mixed&set_id={{ current_set.id + 1 }}&level={{ level }}"
+                 class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50">
+                Next Set →
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+      {% elif track == 'reading' %}
+        <div class="bg-amber-50/60 p-5 rounded-2xl border border-amber-200/80 space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wide text-amber-800">Reading Passage</div>
+          <p class="text-base leading-relaxed text-slate-900">{{ current_set.passage }}</p>
+        </div>
+
+        {% for q in current_set.questions %}
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 q-card"
+               data-answer="{{ q.answer }}">
+            <div class="font-semibold text-sm text-slate-900">
+              {{ loop.index }}. {{ q.prompt }}
+              <span class="ml-2 text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                {{ q.type }}
+              </span>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              {% for opt in q.options %}
+                <label class="flex items-center gap-2.5 border border-slate-200 rounded-xl p-3 text-sm cursor-pointer hover:bg-indigo-50/40 hover:border-indigo-200 transition">
+                  <input type="radio" name="{{ q.qid }}" value="{{ opt }}" class="accent-indigo-600">
+                  <span>{{ opt }}</span>
+                </label>
+              {% endfor %}
+            </div>
+
+            <p class="hidden q-feedback text-xs rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700"
+               data-explanation="{{ q.explanation }}"></p>
+          </div>
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
+          <div id="scoreSummary" class="text-sm font-semibold text-slate-700">
+            Select answers, then check your score.
+          </div>
+          <button type="button" onclick="checkMcqCards()"
+                  class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition">
+            Check Reading
+          </button>
+        </div>
+
+      {% else %}
+        <!-- Writing track: 5-7 linked sentences per set -->
+        {% for t in current_set.tasks %}
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 wr-card"
+               data-answer="{{ t.answer }}">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-indigo-600">Sentence {{ t.no }}</span>
+                  <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                    {{ t.type }}
+                  </span>
+                </div>
+                <p class="text-sm font-semibold text-slate-900">{{ t.prompt }}</p>
+                {% if t.hint %}
+                  <p class="text-xs text-slate-500">Hint: {{ t.hint }}</p>
+                {% endif %}
+              </div>
+              {% if t.audio_url %}
+                <audio controls src="{{ t.audio_url }}" class="h-8 w-52 max-w-full shrink-0"></audio>
+              {% endif %}
+            </div>
+
+            <input type="text"
+                   placeholder="Write the Czech sentence..."
+                   class="wr-input w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+            <div class="hidden wr-feedback text-xs rounded-xl px-3 py-2 border"></div>
+          </div>
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
+          <div id="wrSummary" class="text-sm font-semibold text-slate-700">
+            Complete all {{ current_set.tasks|length }} sentences, then check.
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="checkWritingSet()"
+                    class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 transition">
+              Check All Sentences
+            </button>
+            <a href="/writing"
+               class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50">
+              Saved Dictation Log
+            </a>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<script>
+  function checkMcqCards() {
+    const cards = document.querySelectorAll(".q-card");
+    let correct = 0;
+
+    cards.forEach((card) => {
+      const expected = (card.dataset.answer || "").trim().toLowerCase();
+      const checked = card.querySelector('input[type="radio"]:checked');
+      const chosen = checked ? checked.value.trim().toLowerCase() : "";
+      const fb = card.querySelector(".q-feedback");
+      const exp = fb.dataset.explanation || "";
+
+      const isOk = chosen !== "" && chosen === expected;
+      if (isOk) correct += 1;
+
+      card.classList.remove("border-emerald-300", "border-rose-300");
+      card.classList.add(isOk ? "border-emerald-300" : "border-rose-300");
+
+      fb.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-rose-50", "text-rose-800");
+      if (isOk) {
+        fb.classList.add("bg-emerald-50", "text-emerald-800");
+        fb.textContent = `Correct (${card.dataset.answer}). ${exp}`;
+      } else {
+        fb.classList.add("bg-rose-50", "text-rose-800");
+        fb.textContent = `Answer: ${card.dataset.answer}. ${exp}`;
+      }
+    });
+
+    const summary = document.getElementById("scoreSummary");
+    if (summary) {
+      savePractice(correct, cards.length);
+      summary.textContent = `Score: ${correct} / ${cards.length} (${Math.round((correct / Math.max(cards.length, 1)) * 100)}%)`;
+    }
+  }
+
+  function normCs(text, stripAccents = false) {
+    let s = (text || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+    if (stripAccents) {
+      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    return s;
+  }
+
+  function checkWritingSet() {
+    const cards = document.querySelectorAll(".wr-card");
+    let exactCount = 0;
+    let accentCount = 0;
+
+    cards.forEach((card) => {
+      const target = (card.dataset.answer || "").trim();
+      const inputEl = card.querySelector(".wr-input");
+      const fb = card.querySelector(".wr-feedback");
+      const got = (inputEl ? inputEl.value : "").trim();
+
+      const expExact = normCs(target, false);
+      const gotExact = normCs(got, false);
+      const expPlain = normCs(target, true);
+      const gotPlain = normCs(got, true);
+
+      card.classList.remove("border-emerald-300", "border-amber-300", "border-rose-300");
+      fb.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "border-emerald-200", "bg-amber-50", "text-amber-800", "border-amber-200", "bg-rose-50", "text-rose-800", "border-rose-200");
+
+      if (gotExact && gotExact === expExact) {
+        exactCount += 1;
+        card.classList.add("border-emerald-300");
+        fb.classList.add("bg-emerald-50", "text-emerald-800", "border-emerald-200");
+        fb.innerHTML = `Exact match (including accents): <strong>${target}</strong>`;
+      } else if (gotPlain && gotPlain === expPlain) {
+        accentCount += 1;
+        card.classList.add("border-amber-300");
+        fb.classList.add("bg-amber-50", "text-amber-800", "border-amber-200");
+        fb.innerHTML = `Close — check diacritics. Expected: <strong>${target}</strong>`;
+      } else {
+        card.classList.add("border-rose-300");
+        fb.classList.add("bg-rose-50", "text-rose-800", "border-rose-200");
+        fb.innerHTML = `Expected: <strong>${target}</strong>`;
+      }
+    });
+
+    const summary = document.getElementById("wrSummary");
+    if (summary) {
+      const total = Math.max(cards.length, 1);
+      const pct = Math.round((exactCount / total) * 100);
+      savePractice(exactCount, cards.length);
+      summary.textContent = `Exact: ${exactCount} / ${cards.length} (${pct}%) · Accent-only issues: ${accentCount}`;
+    }
+  }
+</script>
+{% endblock %}

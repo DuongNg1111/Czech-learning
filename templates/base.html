@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Čeština Expres{% endblock %}</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Load saved theme before rendering -->
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("cestina-theme");
+        document.documentElement.dataset.theme =
+          saved === "dark" ? "dark" : "light";
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --primary: #11457E;
+      --primary-hover: #0B315C;
+      --page-bg: #F5F7FB;
+      --surface: #FFFFFF;
+      --surface-soft: #EAF1FB;
+      --text-main: #14233C;
+      --text-muted: #5A6880;
+      --border-color: #DCE3EE;
+      --danger: #C4161C;
+      --input-bg: #FFFFFF;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --primary: #9CC3F5;
+      --primary-hover: #C0D9FA;
+      --page-bg: #121A29;
+      --surface: #212C40;
+      --surface-soft: #2C3A54;
+      --text-main: #F1F5FB;
+      --text-muted: #B4C0D4;
+      --border-color: #38465F;
+      --danger: #FF9B9E;
+      --input-bg: #2C3A54;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-height: 100%; }
+
+    body {
+      background: var(--page-bg) !important;
+      color: var(--text-main);
+      transition: background .2s ease, color .2s ease;
+    }
+
+    button { cursor: pointer; }
+
+    /* Primary colors */
+    .bg-indigo-600 { background-color: var(--primary) !important; }
+    .hover\:bg-indigo-700:hover { background-color: var(--primary-hover) !important; }
+    .text-indigo-600,
+    .text-indigo-700 { color: var(--primary) !important; }
+    .bg-indigo-50 { background-color: var(--surface-soft) !important; }
+    .border-indigo-200 { border-color: var(--border-color) !important; }
+    .focus\:ring-indigo-500:focus { --tw-ring-color: var(--primary) !important; }
+
+    html[data-theme="dark"] .bg-indigo-600 { color: #0E1B30 !important; }
+
+    /* Dark mode surfaces */
+    html[data-theme="dark"] .bg-white,
+    html[data-theme="dark"] .bg-white\/90,
+    html[data-theme="dark"] .bg-white\/60,
+    html[data-theme="dark"] .bg-slate-50,
+    html[data-theme="dark"] .bg-slate-100 { background-color: var(--surface) !important; }
+
+    html[data-theme="dark"] .text-slate-900,
+    html[data-theme="dark"] .text-slate-800,
+    html[data-theme="dark"] .text-slate-700 { color: var(--text-main) !important; }
+
+    html[data-theme="dark"] .text-slate-600,
+    html[data-theme="dark"] .text-slate-500,
+    html[data-theme="dark"] .text-slate-400 { color: var(--text-muted) !important; }
+
+    html[data-theme="dark"] .border-slate-100,
+    html[data-theme="dark"] .border-slate-200,
+    html[data-theme="dark"] .border-slate-200\/70,
+    html[data-theme="dark"] .border-slate-200\/80 { border-color: var(--border-color) !important; }
+
+    html[data-theme="dark"] .bg-gradient-to-b { background-image: none !important; }
+
+    html[data-theme="dark"] input,
+    html[data-theme="dark"] select,
+    html[data-theme="dark"] textarea {
+      background-color: var(--input-bg) !important;
+      color: var(--text-main) !important;
+      border-color: var(--border-color) !important;
+    }
+
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder { color: var(--text-muted); }
+
+    html[data-theme="dark"] .bg-emerald-50,
+    html[data-theme="dark"] .bg-blue-50,
+    html[data-theme="dark"] .bg-violet-50,
+    html[data-theme="dark"] .bg-amber-50,
+    html[data-theme="dark"] .bg-rose-50 { background-color: var(--surface-soft) !important; }
+
+    /* Header */
+    .app-header {
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      border-color: var(--border-color);
+    }
+    .app-nav-link { color: var(--text-muted); }
+    .app-nav-link:hover { background: var(--surface-soft); color: var(--text-main); }
+    .app-nav-link.active { background: var(--surface-soft); color: var(--primary); }
+
+    /* Streak */
+    .streak-badge { background: #FFF4DB; border-color: #F0D99E; color: #865B18; }
+    html[data-theme="dark"] .streak-badge { background: #493B24; border-color: #6D5830; color: #F5D998; }
+
+    /* Settings button */
+    .settings-button {
+      background: var(--surface);
+      color: var(--text-muted);
+      border-color: var(--border-color);
+    }
+    .settings-button:hover {
+      background: var(--surface-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Modals */
+    .settings-overlay { background: rgba(10, 18, 35, .62); backdrop-filter: blur(5px); }
+    .app-modal {
+      background: var(--surface);
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
+    .app-muted { color: var(--text-muted); }
+    .settings-divider { border-color: var(--border-color); }
+
+    .mode-option {
+      border-color: var(--border-color);
+      color: var(--text-main);
+      background: var(--surface);
+    }
+    .mode-option:hover { background: var(--surface-soft); }
+    .mode-option.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    html[data-theme="dark"] .mode-option.selected { color: #0E1B30; }
+
+    .theme-card {
+      background: var(--surface);
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
+
+    .logout-button {
+      color: var(--danger);
+      border-color: color-mix(in srgb, var(--danger) 35%, var(--border-color));
+    }
+    .logout-button:hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+
+    /* Footer */
+    .app-footer {
+      background: color-mix(in srgb, var(--surface) 75%, transparent);
+      border-color: var(--border-color);
+    }
+
+    /* Auth modal */
+    html[data-theme="dark"] #authModal { background-color: rgba(0, 0, 0, .65); }
+
+    /* Smooth transitions */
+    .app-header, .app-modal, .theme-card, .mode-option,
+    .app-nav-link, .app-footer, .settings-button {
+      transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+    }
+
+    @media (max-width: 640px) {
+      .app-nav-link { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+    }
+  </style>
+</head>
+
+<body
+  class="min-h-screen flex flex-col"
+  data-open-auth="{{ '1' if open_auth else '0' }}"
+  data-next-url="{{ next_url or '/' }}"
+>
+
+  <!-- HEADER -->
+  <header class="app-header sticky top-0 z-30 backdrop-blur border-b">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+
+      <!-- LOGO AND NAVIGATION -->
+      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+
+        <a href="/" class="flex items-center gap-2.5 shrink-0">
+          <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">CZ</span>
+          <div class="leading-tight">
+            <div class="font-bold text-sm sm:text-base tracking-tight">Čeština Expres</div>
+            <div class="text-[11px] app-muted hidden sm:block">A1–A2 · Czech–English</div>
+          </div>
+        </a>
+
+        <nav class="flex items-center gap-1 flex-wrap">
+          <a href="/" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'home' else '' }}">Home</a>
+          <a href="/vocabulary" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'vocabulary' else '' }}">Vocabulary</a>
+          <a href="/lekce" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'lekce' else '' }}">Lekce</a>
+
+          {% if user %}
+            <a href="/exercise" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'exercise' else '' }}">Review</a>
+            <a href="/tests" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'tests' else '' }}">Tests</a>
+            <a href="/report" class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition {{ 'active' if active_nav == 'report' else '' }}">Dashboard</a>
+          {% else %}
+            <button type="button"
+              onclick="openAuthModal('/exercise', 'Log in to unlock Exercise sets.')"
+              class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition">
+              Review
+              <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Locked</span>
+            </button>
+            <button type="button"
+              onclick="openAuthModal('/tests', 'Log in to unlock A1 &amp; A2 Tests.')"
+              class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition">
+              Tests
+              <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Locked</span>
+            </button>
+            <button type="button"
+              onclick="openAuthModal('/report', 'Log in to view your Report.')"
+              class="app-nav-link px-3 py-1.5 rounded-lg text-sm font-medium transition">
+              Report
+              <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Locked</span>
+            </button>
+          {% endif %}
+        </nav>
+      </div>
+
+      <!-- USER AREA -->
+      <div class="flex items-center gap-2 shrink-0">
+        {% if user %}
+
+          <div class="streak-badge hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold">
+            <span>🔥</span>
+            <span>Streak {{ user.streak_count }}d</span>
+          </div>
+
+          <button type="button" onclick="openSettings()"
+            class="settings-button w-9 h-9 rounded-xl border flex items-center justify-center transition"
+            title="Settings" aria-label="Open settings">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.8.5l-.05.07h-3.4l-.05-.07a1.7 1.7 0 0 0-1.8-.5l-.09.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 9.5 15l-.08-.04v-3.4l.08-.04a1.7 1.7 0 0 0-.34-1.88L9.1 9.58l1.7-2.94.09.02a1.7 1.7 0 0 0 1.8-.5l.05-.07h3.4l.05.07a1.7 1.7 0 0 0 1.8.5l.09-.02 1.7 2.94-.06.06a1.7 1.7 0 0 0-.34 1.88l.08.04v3.4z"/>
+            </svg>
+          </button>
+
+        {% else %}
+
+          <button type="button"
+            onclick="openAuthModal(document.body.dataset.nextUrl || '/')"
+            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 shadow-sm transition">
+            Log in
+          </button>
+
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- ERROR MESSAGE -->
+  {% if err %}
+    <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4">
+      <div class="rounded-xl border px-4 py-3 text-sm bg-rose-50 border-rose-200 text-rose-800">
+        {% if err == 'exists' %}
+          Username already exists. Try logging in.
+        {% elif err == 'login' %}
+          Invalid username or password.
+        {% elif err == 'need_login' %}
+          Please log in first to access Exercise, Tests, Report, and save your streak.
+        {% else %}
+          Could not complete request.
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="app-footer border-t py-4 text-center text-xs app-muted">
+    Čeština Expres Trainer · FastAPI + Neon Postgres + Edge TTS
+  </footer>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="app-modal w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+      <div class="px-6 py-4 border-b settings-divider flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-lg">Account</h2>
+          <p id="authHint" class="text-xs app-muted">Log in to track your streak, highlights, exercises, and tests.</p>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="app-muted hover:opacity-70 text-xl leading-none" aria-label="Close login">&times;</button>
+      </div>
+
+      <form method="post" action="/auth" class="p-6 space-y-4">
+        <input id="authNext" type="hidden" name="next_url" value="/">
+
+        <div>
+          <label class="block text-xs font-medium app-muted mb-1">Action</label>
+          <select name="mode" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="login">Log in</option>
+            <option value="register">Create account</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium app-muted mb-1">Username</label>
+          <input name="username" required autocomplete="username" placeholder="e.g. duong"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium app-muted mb-1">Password</label>
+          <input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-sm app-muted hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center settings-overlay p-4">
+    <div class="app-modal w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto border">
+
+      <div class="px-6 py-5 border-b settings-divider flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold">Settings</h2>
+          <p class="text-xs app-muted mt-1">Personalize your learning experience.</p>
+        </div>
+        <button type="button" onclick="closeSettings()" class="w-8 h-8 rounded-lg app-muted hover:bg-slate-100 text-xl" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+
+        <!-- APPEARANCE -->
+        <section class="space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🎨</span>
+            <div>
+              <h3 class="font-bold text-sm">Appearance</h3>
+              <p class="text-xs app-muted">Choose your preferred display mode.</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold app-muted mb-3">Display mode</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="setMode('light')" data-mode="light" class="mode-option border rounded-xl p-4 text-sm font-semibold transition">
+                <div class="text-2xl mb-2">☀️</div>
+                Light
+              </button>
+              <button type="button" onclick="setMode('dark')" data-mode="dark" class="mode-option border rounded-xl p-4 text-sm font-semibold transition">
+                <div class="text-2xl mb-2">🌙</div>
+                Dark
+              </button>
+            </div>
+          </div>
+
+          <!-- PREVIEW -->
+          <div class="theme-card border rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm">Preview</span>
+              <span class="text-xs app-muted">A1–A2</span>
+            </div>
+            <div id="themePreview" class="rounded-lg p-4 bg-indigo-600 text-white">
+              <div class="font-bold text-lg">Learn Czech!</div>
+              <div class="text-xs opacity-90 mt-1">Your learning journey starts here.</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="theme-card border rounded-lg p-3">
+                <div class="text-xs app-muted">Vocabulary</div>
+                <div class="font-bold">200 words</div>
+              </div>
+              <div class="theme-card border rounded-lg p-3">
+                <div class="text-xs app-muted">Exercises</div>
+                <div class="font-bold">50 sets</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACCOUNT -->
+        {% if user %}
+        <section class="border-t settings-divider pt-5 space-y-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">👤</span>
+            <div>
+              <h3 class="font-bold text-sm">Account</h3>
+              <p class="text-xs app-muted">Logged in as {{ user.username|upper }}</p>
+            </div>
+          </div>
+          <form method="post" action="/logout">
+            <button type="submit" class="logout-button w-full border rounded-xl px-4 py-3 text-sm font-semibold transition flex items-center justify-center gap-2">
+              <span>↪</span>
+              Log out
+            </button>
+          </form>
+        </section>
+        {% endif %}
+
+        <div class="border-t settings-divider pt-4 flex items-center justify-between gap-3">
+          <p class="text-xs app-muted">Preferences are saved automatically.</p>
+          <button type="button" onclick="closeSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">Done</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    // Save a score for the dashboard
+    function savePractice(correct, total) {
+      const meta = document.getElementById('practiceMeta');
+      const answered = document.querySelector('main input[type="radio"]:checked') ||
+        [...document.querySelectorAll('main input[type="text"], main textarea')].some(el => el.value.trim());
+      if (!meta || !answered || !total) return;
+      fetch('/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ area: meta.dataset.area, title: meta.dataset.title, correct, total })
+      }).catch(() => {});
+    }
+
+
+    // Authentication
+    function openAuthModal(nextUrl = '/', hint = '') {
+      const modal = document.getElementById('authModal');
+      document.getElementById('authNext').value = nextUrl || '/';
+      if (hint) {
+        document.getElementById('authHint').textContent = hint;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Theme settings
+    const defaultTheme = { mode: 'light' };
+    let currentTheme = { ...defaultTheme };
+
+    function applyTheme() {
+      const mode = currentTheme.mode === 'dark' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = mode;
+      document.querySelectorAll('.mode-option').forEach(button => {
+        const selected = button.dataset.mode === mode;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    function saveTheme() {
+      const mode = currentTheme.mode === 'dark' ? 'dark' : 'light';
+      try {
+        localStorage.setItem('cestina-theme', mode);
+      } catch (e) {
+        // Continue using the selected theme for this session.
+      }
+      applyTheme();
+    }
+
+    function setMode(mode) {
+      if (mode !== 'light' && mode !== 'dark') return;
+      currentTheme.mode = mode;
+      saveTheme();
+    }
+
+    // Settings modal
+    function openSettings() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      applyTheme();
+    }
+
+    function closeSettings() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      let saved = 'light';
+      try {
+        saved = localStorage.getItem('cestina-theme') || 'light';
+      } catch (e) {
+        saved = 'light';
+      }
+      currentTheme.mode = saved === 'dark' ? 'dark' : 'light';
+      applyTheme();
+
+      // Close modals when clicking outside
+      const authModal = document.getElementById('authModal');
+      authModal.addEventListener('click', (e) => {
+        if (e.target === authModal) closeAuthModal();
+      });
+
+      const settingsModal = document.getElementById('settingsModal');
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+
+      // Close modals with Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAuthModal();
+          closeSettings();
+        }
+      });
+
+      // Auto open authentication modal
+      if (document.body.dataset.openAuth === '1') {
+        openAuthModal(document.body.dataset.nextUrl || '/');
+      }
+    });
+  </script>
+
+</body>
+</html>

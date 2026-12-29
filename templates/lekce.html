@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Lekce {{ current_lekce.id }} — Čeština Expres{% endblock %}
+
+{% block content %}
+<div id="practiceMeta" data-area="Lekce" data-title="Lekce {{ current_lekce.id }} · {{ current_set.title }}"></div>
+<div class="max-w-5xl mx-auto space-y-6">
+
+  <!-- Header & Lekce selector -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+          By Lekce · Čeština Expres
+        </span>
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ current_lekce.title }}</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Grammar focus: {{ current_lekce.grammar }}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+      {% for lk in lekce_list %}
+        <a href="/lekce?l={{ lk.id }}&s=1"
+           class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border {{ 'bg-indigo-600 text-white border-indigo-600' if lk.id == current_lekce.id else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+          Lekce {{ lk.id }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% set groups = [
+    ('Vocab + Grammar', [(1,'Exercise 1'), (2,'Exercise 2'), (3,'Exercise 3'), (4,'Exercise 4'), (5,'Exercise 5'), (8,'Exercise 6')]),
+    ('Listening', [(6,'Exercise 1'), (9,'Exercise 2')]),
+    ('Writing', [(7,'Exercise 1')])
+  ] %}
+  <div class="grid md:grid-cols-4 gap-5 items-start">
+    <aside class="bg-white p-3 rounded-2xl border border-slate-200/80 space-y-3 max-h-60 md:max-h-[75vh] overflow-y-auto">
+      {% for heading, items in groups %}
+        <div class="space-y-1">
+          <h2 class="px-3 py-2 rounded-lg bg-indigo-50 border-l-4 border-l-blue-700 text-sm font-bold uppercase text-indigo-700">{{ heading }}</h2>
+          {% for id, name in items %}
+            <a href="/lekce?l={{ current_lekce.id }}&s={{ id }}"
+               class="block px-3 py-2.5 rounded-xl text-sm font-semibold border {{ 'bg-indigo-600 text-white border-transparent shadow-md' if current_set.id == id else 'bg-white text-slate-900 border-slate-300 hover:border-blue-600' }}">{{ name }}</a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </aside>
+
+  <section class="md:col-span-3 space-y-4">
+      <div class="bg-indigo-50 p-4 rounded-2xl">
+        {% for heading, items in groups %}{% for id, name in items %}{% if id == current_set.id %}<div class="font-bold text-slate-900">{{ heading }} · {{ name }}</div>{% endif %}{% endfor %}{% endfor %}
+        <p class="text-sm text-slate-600">{{ 'Listen to the whole text, then answer.' if current_set.id == 9 else current_set.desc }}</p>
+      </div>
+
+      {% if current_set.kind == 'convo' and current_listening %}
+        {% set passage_cs = current_listening.sentences | map(attribute='cs') | join(' ') %}
+        {% set passage_en = current_listening.sentences | map(attribute='en') | join(' ') %}
+        <div id="audioBox"
+             data-passage="{{ passage_cs | e }}"
+             class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <!-- Selector: 5 listening passages -->
+          <div class="flex flex-wrap gap-1.5">
+            {% for item in listening_list %}
+              <a href="/lekce?l={{ current_lekce.id }}&s=9&p={{ item.id }}"
+                 class="px-3 py-1.5 rounded-xl text-xs font-semibold border {{ 'bg-indigo-600 text-white border-indigo-600' if item.id == current_listening.id else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+                Listening {{ item.id }}
+              </a>
+            {% endfor %}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div>
+              <h2 class="font-bold text-base text-slate-900">{{ current_listening.title }}</h2>
+              <p class="text-xs text-slate-500">Full passage listening · {{ current_set.questions|length }} questions</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="playFullPassage()"
+                      class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+                ▶ Play Full
+              </button>
+              <button type="button" onclick="stopAudio()"
+                      class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                ⏹ Stop
+              </button>
+              <button type="button" onclick="toggleScriptAndEn()"
+                      class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                Show Script + EN
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden Script + EN -->
+          <div id="fullScriptPanel" class="hidden space-y-2 bg-indigo-50/60 border border-indigo-100 rounded-xl p-4">
+            <div class="text-sm font-medium text-slate-900">{{ passage_cs }}</div>
+            <div class="text-xs text-slate-600 pt-2 border-t border-indigo-100">{{ passage_en }}</div>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if current_set.kind in ('mcq', 'listen', 'convo') %}
+        {% for q in current_set.questions %}
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 q-card"
+               data-answer="{{ q.answer }}">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="font-semibold text-sm text-slate-900">{{ loop.index }}. {{ q.prompt }}</div>
+              {% if q.speak_text %}
+                <button type="button"
+                        data-speak="{{ q.speak_text }}"
+                        onclick="speakCzech(this.dataset.speak)"
+                        class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+                  🔊 Play Czech
+                </button>
+              {% endif %}
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              {% for opt in q.options %}
+                <label class="flex items-center gap-2.5 border border-slate-200 rounded-xl p-3 text-sm cursor-pointer hover:bg-indigo-50/40 transition">
+                  <input type="radio" name="{{ q.qid }}" value="{{ opt }}" class="accent-indigo-600">
+                  <span>{{ opt }}</span>
+                </label>
+              {% endfor %}
+            </div>
+
+            <p class="hidden q-feedback text-xs rounded-xl px-3 py-2 border" data-explanation="{{ q.explanation }}"></p>
+          </div>
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
+          <div id="scoreSummary" class="text-sm font-semibold text-slate-700">Answer all items, then check.</div>
+          <div class="flex gap-2">
+            <button type="button" onclick="checkMcq()"
+                    class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700">
+              Check Answers
+            </button>
+            {% if current_set.kind == 'convo' and current_listening and current_listening.id < listening_list|length %}
+              <a href="/lekce?l={{ current_lekce.id }}&s=9&p={{ current_listening.id + 1 }}"
+                 class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50">
+                Next Listening →
+              </a>
+            {% elif current_set.id <= sets|length %}
+              <a href="/lekce?l={{ current_lekce.id }}&s={{ current_set.id + 1 }}"
+                 class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50">
+                Next →
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+      {% else %}
+        <!-- Write / Rewrite -->
+        {% for t in current_set.tasks %}
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 wr-card"
+               data-answer="{{ t.answer }}">
+            <div class="font-semibold text-sm text-slate-900">{{ t.no }}. {{ t.prompt }}</div>
+            {% if t.hint %}
+              <p class="text-xs text-slate-500">Hint: {{ t.hint }}</p>
+            {% endif %}
+            <input type="text" placeholder="Type Czech sentence..."
+                   class="wr-input w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="hidden wr-feedback text-xs rounded-xl px-3 py-2 border"></div>
+          </div>
+        {% endfor %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
+          <div id="wrSummary" class="text-sm font-semibold text-slate-700">Type all sentences, then check.</div>
+          <button type="button" onclick="checkWrite()"
+                  class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700">
+            Check All Sentences
+          </button>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<script>
+  let audioPlayToken = 0;
+
+  function pickCzechVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    return voices.find(v => (v.lang || '').toLowerCase().startsWith('cs')) || null;
+  }
+
+  function stopAudio() {
+    audioPlayToken += 1;
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function updateSpeedLabel() {
+    const slider = document.getElementById('speedSlider');
+    const label = document.getElementById('speedValue');
+    if (!slider || !label) return;
+    label.textContent = `${parseFloat(slider.value).toFixed(2)}x`;
+  }
+
+  function getPlaybackRate() {
+    const slider = document.getElementById('speedSlider');
+    const v = slider ? parseFloat(slider.value) : 0.9;
+    return Number.isFinite(v) ? v : 0.9;
+  }
+
+  function getFullPassageText() {
+    const box = document.getElementById('audioBox');
+    return (box && box.dataset.passage) ? box.dataset.passage : '';
+  }
+
+  function playFullPassage() {
+    const text = getFullPassageText();
+    if (!text || !('speechSynthesis' in window)) return;
+    stopAudio();
+    const token = audioPlayToken;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'cs-CZ';
+    u.rate = getPlaybackRate();
+    const voice = pickCzechVoice();
+    if (voice) u.voice = voice;
+    u.onend = () => { if (token !== audioPlayToken) return; };
+    window.speechSynthesis.speak(u);
+  }
+
+  function speakCzech(text) {
+    if (!text || !('speechSynthesis' in window)) return;
+    stopAudio();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'cs-CZ';
+    u.rate = getPlaybackRate();
+    const voice = pickCzechVoice();
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  }
+
+  function toggleScriptAndEn() {
+    document.getElementById('fullScriptPanel')?.classList.toggle('hidden');
+  }
+
+  function checkMcq() {
+    const cards = document.querySelectorAll('.q-card');
+    let ok = 0;
+    cards.forEach((card) => {
+      const exp = (card.dataset.answer || '').trim().toLowerCase();
+      const picked = card.querySelector('input[type="radio"]:checked');
+      const got = picked ? picked.value.trim().toLowerCase() : '';
+      const fb = card.querySelector('.q-feedback');
+      const isRight = got !== '' && got === exp;
+      if (isRight) ok += 1;
+
+      card.classList.remove('border-emerald-300', 'border-rose-300');
+      card.classList.add(isRight ? 'border-emerald-300' : 'border-rose-300');
+      fb.classList.remove(
+        'hidden',
+        'bg-emerald-50', 'text-emerald-800', 'border-emerald-200',
+        'bg-rose-50', 'text-rose-800', 'border-rose-200'
+      );
+      if (isRight) {
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        fb.textContent = `Correct! ${fb.dataset.explanation || ''}`;
+      } else {
+        fb.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        fb.textContent = `Answer: ${card.dataset.answer}. ${fb.dataset.explanation || ''}`;
+      }
+    });
+    const summary = document.getElementById('scoreSummary');
+    if (summary) {
+      savePractice(ok, cards.length);
+      summary.textContent =
+        `Score: ${ok} / ${cards.length} (${Math.round((ok / Math.max(cards.length, 1)) * 100)}%)`;
+    }
+  }
+
+  function normCs(s, strip) {
+    let out = (s || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (strip) out = out.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return out;
+  }
+
+  function checkWrite() {
+    const cards = document.querySelectorAll('.wr-card');
+    let exact = 0;
+    let accent = 0;
+    cards.forEach((card) => {
+      const target = (card.dataset.answer || '').trim();
+      const input = card.querySelector('.wr-input');
+      const got = (input ? input.value : '').trim();
+      const fb = card.querySelector('.wr-feedback');
+
+      card.classList.remove('border-emerald-300', 'border-amber-300', 'border-rose-300');
+      fb.classList.remove(
+        'hidden',
+        'bg-emerald-50', 'text-emerald-800', 'border-emerald-200',
+        'bg-amber-50', 'text-amber-800', 'border-amber-200',
+        'bg-rose-50', 'text-rose-800', 'border-rose-200'
+      );
+
+      if (normCs(got, false) && normCs(got, false) === normCs(target, false)) {
+        exact += 1;
+        card.classList.add('border-emerald-300');
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        fb.textContent = `Exact: ${target}`;
+      } else if (normCs(got, true) && normCs(got, true) === normCs(target, true)) {
+        accent += 1;
+        card.classList.add('border-amber-300');
+        fb.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+        fb.textContent = `Close (check accents): ${target}`;
+      } else {
+        card.classList.add('border-rose-300');
+        fb.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        fb.textContent = `Expected: ${target}`;
+      }
+    });
+    const summary = document.getElementById('wrSummary');
+    if (summary) {
+      savePractice(exact, cards.length);
+      summary.textContent = `Exact: ${exact} / ${cards.length} · Accent-only: ${accent}`;
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => pickCzechVoice();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopAudio();
+    });
+  }
+  window.addEventListener('beforeunload', stopAudio);
+</script>
+{% endblock %}
